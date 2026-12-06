@@ -17,6 +17,20 @@ def test_ceaps():
     assert S.tipo_curto(l[0]["tipo"]) == "Locomoção, hospedagem, alimentação e combustíveis"
 
 
+def test_linha_quebrada():
+    # a planilha do Senado às vezes vem com aspas malformadas num campo de texto; o leitor CSV
+    # funde DOCUMENTO+DATA e empurra as colunas, jogando o COD_DOCUMENTO (inteiro) no VALOR e o
+    # valor real ("460,45") no DETALHAMENTO. O coletor precisa reconhecer e desfazer o deslize.
+    csv = ('"ANO";"MES";"SENADOR";"TIPO_DESPESA";"CNPJ_CPF";"FORNECEDOR";"DOCUMENTO";"DATA";"DETALHAMENTO";"VALOR_REEMBOLSADO";"COD_DOCUMENTO"\n'
+           '"2015";"8";"FULANO DE TAL";"Passagens aéreas, aquáticas e terrestres nacionais";"13.353.495/0001-84";"PROPAGTUR";"SEM FATURA;17/08/2015";"";"460,45";"2016557"\n').encode("latin-1")
+    l = S.ler_ceaps(csv)
+    assert len(l) == 1
+    assert l[0]["valor"] == 460.45          # valor real recuperado do DETALHAMENTO
+    assert l[0]["data"] == "2015-08-17"     # data recuperada do campo fundido
+    assert "SEM FATURA" in l[0]["documento"] and "/" not in l[0]["documento"]
+    assert "460,45" not in l[0]["detalhe"]  # o valor não fica sobrando no detalhamento
+
+
 def test_lista_e_casamento():
     js = {"ListaParlamentarLegislatura": {"Parlamentares": {"Parlamentar": [
         {"IdentificacaoParlamentar": {"CodigoParlamentar": "123", "NomeParlamentar": "Fulano de Tal", "NomeCompletoParlamentar": "Fulano de Tal Silva",

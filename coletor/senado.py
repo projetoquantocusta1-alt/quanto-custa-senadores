@@ -36,6 +36,16 @@ def _dig(s) -> str:
     return re.sub(r"\D", "", str(s or ""))
 
 
+_VALOR_BR = re.compile(r"\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2}")
+
+
+def _parece_valor(v) -> bool:
+    """A planilha do Senado sempre grava o valor com centavos ("460,45"). Um inteiro cru
+    ("2016557") não é um valor — é sinal de que a coluna escorregou (linha quebrada)."""
+    s = str(v or "").strip().replace("R$", "").replace(" ", "")
+    return bool(s) and bool(_VALOR_BR.fullmatch(s))
+
+
 def chave_e_doc(doc_bruto: str, nome: str) -> tuple[str, str, str]:
     """(chave interna, documento para exibir, PJ/PF/—). CPF nunca é guardado inteiro."""
     d = _dig(doc_bruto)
@@ -77,15 +87,31 @@ def ler_ceaps(conteudo: bytes) -> list[dict]:
         sen = r.get("SENADOR", "")
         if not sen:
             continue
-        valor = br_float(r.get("VALOR_REEMBOLSADO") or r.get("VALOR"))
+        v_bruto = r.get("VALOR_REEMBOLSADO") or r.get("VALOR")
+        doc_bruto = r.get("DOCUMENTO", "")
+        data_bruta = r.get("DATA", "")
+        det_bruto = r.get("DETALHAMENTO", "")
+        # Conserto de linha quebrada da planilha: às vezes um campo de texto vem com aspas
+        # malformadas (ex.: 'SEM FATURA"') e o leitor CSV funde DOCUMENTO+DATA numa coluna só,
+        # empurrando as demais uma casa para a esquerda — o COD_DOCUMENTO (um inteiro grande) cai
+        # no lugar do VALOR e o valor real (ex.: "460,45") cai no DETALHAMENTO. Desfaz o deslize.
+        if not _parece_valor(v_bruto) and _parece_valor(det_bruto):
+            v_bruto = det_bruto
+            m = re.search(r"\d{2}/\d{2}/\d{4}", doc_bruto)
+            if m and not _data(data_bruta):
+                data_bruta = m.group(0)
+            doc_bruto = re.split(r'["\s;]*\d{2}/\d{2}/\d{4}.*$', doc_bruto)[0].strip().strip('"').strip()
+            # o detalhamento verdadeiro, se havia, escorregou para a coluna da data
+            det_bruto = data_bruta if (data_bruta and not _data(data_bruta)) else ""
+        valor = br_float(v_bruto)
         forn = mascarar_cpf_no_texto(re.sub(r"\s+", " ", r.get("FORNECEDOR", "")).strip())
         chave, doc, td = chave_e_doc(r.get("CNPJ_CPF", ""), forn)
         out.append({
             "ano": int(_dig(r.get("ANO")) or 0), "mes": int(_dig(r.get("MES")) or 0), "senador": sen, "senador_norm": norm(sen),
             "tipo": re.sub(r"\s+", " ", r.get("TIPO_DESPESA", "")).strip(), "chave": chave, "doc": doc, "tipo_doc": td,
-            "fornecedor": forn, "documento": numero_documento(r.get("DOCUMENTO", ""))[:40], "data": _data(r.get("DATA", "")),
-            "detalhe": mascarar_cpf_no_texto(re.sub(r"\s+", " ", r.get("DETALHAMENTO", "")).strip()[:600]), "valor": round(valor, 2),
-            "cod": r.get("COD_DOCUMENTO", ""), "passageiros": passageiros(r.get("DETALHAMENTO", "")),
+            "fornecedor": forn, "documento": numero_documento(doc_bruto)[:40], "data": _data(data_bruta),
+            "detalhe": mascarar_cpf_no_texto(re.sub(r"\s+", " ", det_bruto).strip()[:600]), "valor": round(valor, 2),
+            "cod": r.get("COD_DOCUMENTO", ""), "passageiros": passageiros(det_bruto),
         })
     return out
 

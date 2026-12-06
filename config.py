@@ -34,7 +34,8 @@ APELIDOS_CEAPS = {
 }
 
 # Versão do formato dos arquivos do site: anos gerados por versão anterior são refeitos.
-VERSAO = 3   # 3: chave de pessoa física sem o CPF inteiro; CPF mascarado em nomes de MEI
+VERSAO = 4   # 3: chave de pessoa física sem o CPF inteiro; CPF mascarado em nomes de MEI
+             # 4: conserta linhas quebradas da planilha (valor que escorregou para o detalhamento)
 
 # --- Fontes (Senado Federal — dados abertos) ---
 CEAPS_CSV = "https://www.senado.leg.br/transparencia/LAI/verba/despesa_ceaps_{ano}.csv"
