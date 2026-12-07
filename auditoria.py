@@ -141,7 +141,8 @@ def escrever(res: dict):
           "ela diz o ano, de quem é e qual conta não bateu. A lista 🟡 é esperada e pode ser ignorada."]
 
     (RAIZ / "AUDITORIA.md").write_text("\n".join(L) + "\n", "utf-8")
-    (DADOS / "auditoria.json").write_text(json.dumps(
+    # fica na RAIZ (fora de docs/) para não ser servido pelo site; só existe no repositório
+    (RAIZ / "auditoria.json").write_text(json.dumps(
         {"gerado_em": hoje, "ok": not v, "n_vermelho": len(v), "n_amarelo": len(a),
          "vermelho": [{"ano": x[0], "quem": str(x[1]), "o_que": x[2]} for x in v],
          "amarelo": [{"ano": x[0], "quem": str(x[1]), "o_que": x[2]} for x in a],
