@@ -25,13 +25,16 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Coletar no Senado e montar o site
         run: python atualizar.py --minutos 300
+      - name: Conferir os números (auditoria automática)
+        if: always()
+        run: python auditoria.py || true
       - name: Publicar
         if: always()
         run: |
           git config user.name  "robo-quanto-custa"
           git config user.email "actions@users.noreply.github.com"
           mkdir -p docs/dados dados_brutos
-          git add docs/dados dados_brutos
+          git add docs/dados dados_brutos AUDITORIA.md
           if ! git diff --cached --quiet; then
             git commit -m "senadores: dados de $(date -u +%Y-%m-%d)"
             # tenta salvar até 5 vezes (o GitHub recusa se outro envio chegou no mesmo instante)
