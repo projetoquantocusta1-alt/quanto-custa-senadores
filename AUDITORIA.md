@@ -1,6 +1,6 @@
 # Auditoria automática — Senadores
 
-Gerado em: 2026-12-06 (pelo robô, ao fim da coleta)
+Gerado em: 2026-12-07 (pelo robô, ao fim da coleta)
 
 ## Resultado: ✅  TUDO BATE
 
@@ -12,7 +12,7 @@ _Nada. Nenhuma conta deixou de fechar._
 
 ## 🟡 Diferenças esperadas (normais, não são erro)
 
-- **todos · estornos** — 336 nota(s) com valor negativo — são devoluções/estornos, normais; já descontadas dos totais
+- **todos · estornos** — 353 nota(s) com valor negativo — são devoluções/estornos, normais; já descontadas dos totais
 
 ## 🟢 Checagens que passaram
 
