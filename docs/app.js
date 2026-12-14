@@ -245,7 +245,7 @@ async function blocoGabinete(id) {
 }
 
 // ---------------------------------------------------------------- ficha do senador
-function abrirFicha(html) { $("#ficha-corpo").innerHTML = html; $("#ficha").hidden = false; $("#ficha").scrollTop = 0; }
+function abrirFicha(html) { $("#ficha-corpo").innerHTML = html; $("#ficha").hidden = false; $("#ficha").scrollTop = 0; document.body.classList.add("qc-ficha-aberta"); }
 async function fichaSenador(id) {
   const D = await dados(), s = D.find((x) => String(x.id) === String(id)); if (!s) return;
   const anoN = tot() ? E.meta.anos[E.meta.anos.length - 1] : E.ano;
@@ -306,6 +306,66 @@ async function cartaoSenador(s, D, anoN, nd, F) {
     fonte: `Fonte: Senado Federal (dados abertos)${corrigir() ? " · valores corrigidos pelo IPCA" : ""} · sem a equipe do gabinete`,
     arquivo: `${semAcento(s.nome).replace(/\W+/g, "-")}-${tot() ? "todos-os-anos" : E.ano}`,
   });
+}
+
+// ---------------------------------------------------------------- gerador de imagem (botão flutuante discreto)
+async function abrirCartaoDe(id) {
+  const D = await dados(), s = D.find((x) => String(x.id) === String(id)); if (!s) return;
+  const anoN = tot() ? E.meta.anos[E.meta.anos.length - 1] : E.ano;
+  const r = await resumo(anoN), F = fatorDe(r), sa = r?.senadores.find((x) => String(x.id) === String(id));
+  const nd = sa ? await getJSON(`dados/${anoN}/notas/${id}.json`).catch(() => null) : null;
+  await cartaoSenador(s, D, anoN, nd, F);
+}
+function gerador() {
+  if (document.getElementById("qc-ger-btn")) return;
+  const btn = document.createElement("button");
+  btn.id = "qc-ger-btn"; btn.type = "button"; btn.setAttribute("aria-haspopup", "dialog"); btn.setAttribute("aria-expanded", "false"); btn.title = "Gerar imagem para compartilhar";
+  btn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3v12H4z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.4" stroke="currentColor" stroke-width="2"/></svg><span>Gerar imagem</span>`;
+  const pnl = document.createElement("div");
+  pnl.id = "qc-ger-painel"; pnl.hidden = true; pnl.setAttribute("role", "dialog"); pnl.setAttribute("aria-label", "Gerar imagem para compartilhar");
+  pnl.innerHTML = `<div class="qg-cab"><strong>Gerar imagem</strong><button type="button" class="qg-x" aria-label="Fechar">×</button></div>
+    <p class="qg-ajuda">Escolha um senador e monte uma imagem pronta para compartilhar (feed ou stories).</p>
+    <input type="search" class="qg-busca" placeholder="Nome do senador" autocomplete="off" enterkeyhint="search">
+    <div class="qg-lista" role="listbox"></div>`;
+  document.body.appendChild(btn); document.body.appendChild(pnl);
+  const st = document.createElement("style");
+  st.textContent = `#qc-ger-btn{position:fixed;right:16px;bottom:16px;z-index:40;display:inline-flex;align-items:center;gap:8px;padding:10px 15px;border:1px solid rgba(255,255,255,.14);border-radius:999px;cursor:pointer;background:#10243A;color:#fff;font:600 14px 'IBM Plex Sans',sans-serif;box-shadow:0 6px 20px rgba(16,36,58,.35);opacity:.92;transition:opacity .15s,transform .15s}
+    #qc-ger-btn:hover{opacity:1;transform:translateY(-1px)} #qc-ger-btn svg{color:#3FC491;flex:0 0 auto}
+    body.qc-ficha-aberta #qc-ger-btn,body.qc-ficha-aberta #qc-ger-painel{display:none}
+    @media (max-width:560px){#qc-ger-btn span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}#qc-ger-btn{padding:13px}}
+    #qc-ger-painel{position:fixed;right:16px;bottom:70px;z-index:41;width:min(330px,92vw);background:#fff;border:1px solid #d7dde5;border-radius:14px;box-shadow:0 18px 50px rgba(16,36,58,.3);padding:14px;font:400 14px 'IBM Plex Sans',sans-serif;color:#252423}
+    #qc-ger-painel .qg-cab{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+    #qc-ger-painel .qg-cab strong{font:700 16px Manrope,sans-serif;color:#10243A}
+    #qc-ger-painel .qg-x{border:0;background:none;font-size:24px;line-height:1;cursor:pointer;color:#605e5c;padding:0 2px}
+    #qc-ger-painel .qg-ajuda{margin:0 0 10px;color:#605e5c;font-size:13px;line-height:1.45}
+    #qc-ger-painel .qg-busca{width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #c8d3e0;border-radius:8px;font:inherit;margin-bottom:8px}
+    #qc-ger-painel .qg-lista{max-height:264px;overflow:auto;display:flex;flex-direction:column;gap:2px}
+    #qc-ger-painel .qg-item{text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px;cursor:pointer;font:inherit;color:#252423;display:flex;justify-content:space-between;align-items:center;gap:10px}
+    #qc-ger-painel .qg-item:hover{background:#eef3f8} #qc-ger-painel .qg-item small{color:#605e5c;white-space:nowrap;font-size:12px}
+    #qc-ger-painel .qg-vazio{color:#605e5c;padding:10px 2px;font-size:13px}`;
+  document.head.appendChild(st);
+  const elBusca = pnl.querySelector(".qg-busca"), elLista = pnl.querySelector(".qg-lista");
+  let aberto = false, lista = [];
+  const fechar = () => { pnl.hidden = true; aberto = false; btn.setAttribute("aria-expanded", "false"); };
+  const render = () => {
+    const q = semAcento(elBusca.value.trim());
+    const ns = lista.filter((s) => !q || semAcento(s.nome).includes(q)).slice(0, 80);
+    elLista.innerHTML = ns.length
+      ? ns.map((s) => `<button type="button" class="qg-item" role="option" data-ger="${s.id}">${esc(s.nome)} <small>${esc(s.partido || "")}${s.uf ? "-" + esc(s.uf) : ""}</small></button>`).join("")
+      : `<p class="qg-vazio">Nenhum senador encontrado.</p>`;
+  };
+  const abrir = async () => {
+    aberto = true; pnl.hidden = false; btn.setAttribute("aria-expanded", "true");
+    elLista.innerHTML = `<p class="qg-vazio">Carregando…</p>`;
+    try { lista = (await dados()).slice().sort((a, b) => a.nome.localeCompare(b.nome, "pt")); } catch { lista = []; }
+    render(); setTimeout(() => elBusca.focus(), 30);
+  };
+  btn.onclick = () => (aberto ? fechar() : abrir());
+  pnl.querySelector(".qg-x").onclick = fechar;
+  elBusca.oninput = render;
+  elLista.onclick = (e) => { const b = e.target.closest("[data-ger]"); if (!b) return; fechar(); abrirCartaoDe(b.dataset.ger); };
+  document.addEventListener("click", (e) => { if (aberto && !pnl.contains(e.target) && !btn.contains(e.target)) fechar(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && aberto) fechar(); });
 }
 
 // ---------------------------------------------------------------- notas da semana
@@ -418,9 +478,11 @@ $("#w-mais").onclick = () => { E.limW += 100; rSemana(); };
 $("#w-q").oninput = () => { E.limW = 50; rSemana(); };
 $("#w-ord").onchange = () => rSemana();
 $("#f-mais").onclick = () => { E.limF += 100; rFornecedores(); };
-$("#ficha-fechar").onclick = () => ($("#ficha").hidden = true);
-$("#ficha").onclick = (e) => { if (e.target.id === "ficha") $("#ficha").hidden = true; };
+const fecharFicha = () => { $("#ficha").hidden = true; document.body.classList.remove("qc-ficha-aberta"); };
+$("#ficha-fechar").onclick = fecharFicha;
+$("#ficha").onclick = (e) => { if (e.target.id === "ficha") fecharFicha(); };
 $("#abrir-menu").onclick = () => { $("#menu").classList.add("aberto"); $("#veu").hidden = false; };
 $("#veu").onclick = () => { $("#menu").classList.remove("aberto"); $("#veu").hidden = true; };
+gerador();
 iniciar();
 })();
