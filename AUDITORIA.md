@@ -1,6 +1,6 @@
 # Auditoria automática — Senadores
 
-Gerado em: 2026-12-14 (pelo robô, ao fim da coleta)
+Gerado em: 2026-12-16 (pelo robô, ao fim da coleta)
 
 ## Resultado: ✅  TUDO BATE
 
