@@ -445,6 +445,7 @@ async function iniciar() {
   try { E.meta = await getJSON("dados/meta.json"); } catch { $("#aviso").hidden = false; $("#aviso").textContent = "Os dados ainda estão sendo coletados pelo robô. Volte em algumas horas."; irPara("metodo"); return; }
   const anos = E.meta.anos.slice().reverse();
   const pedido = new URL(location).searchParams.get("ano");
+  if (new URL(location).searchParams.get("ipca") === "0") $("#f-ipca").checked = false;
   E.ano = pedido && (pedido === "total" || anos.includes(+pedido)) ? (pedido === "total" ? "total" : +pedido) : anos[0];
   $("#f-ano").innerHTML = `<option value="total">Todos os anos</option>` + anos.map((a) => `<option value="${a}">${a}</option>`).join("");
   $("#f-ano").value = E.ano;
