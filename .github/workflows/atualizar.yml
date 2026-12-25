@@ -4,6 +4,10 @@ on:
   schedule:
     - cron: "23 9 * * *"   # todo dia às 06:23 (horário de Brasília)
   workflow_dispatch:        # botão "Run workflow"
+    inputs:
+      anos:
+        description: "Anos para reler (ex.: 2025). Vazio = o de sempre"
+        default: ""
 
 permissions:
   contents: write
@@ -24,7 +28,10 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - name: Coletar no Senado e montar o site
-        run: python atualizar.py --minutos 300
+        env:
+          ANOS: ${{ inputs.anos }}
+        run: |
+          if [[ "$ANOS" =~ ^[0-9]{4}(\ [0-9]{4})*$ ]]; then python atualizar.py --minutos 300 --anos $ANOS; else python atualizar.py --minutos 300; fi
       - name: Conferir os números (auditoria automática)
         if: always()
         run: python auditoria.py || true
