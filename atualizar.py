@@ -49,13 +49,14 @@ def versao_do_ano(a: int) -> int:
 
 
 def fila(hoje: date) -> list[int]:
-    """Ano atual, ano passado (todo dia até março; depois, aos domingos), anos que faltam e anos gerados por versão antiga (do mais novo ao mais antigo)."""
+    """Ano atual, ano passado (todo dia até março; aos domingos, os três últimos), anos que faltam e anos gerados por versão antiga (do mais novo ao mais antigo)."""
     feitos = set(anos_feitos())
     faltam = sorted((a for a in range(config.ANO_INICIAL, hoje.year)
                      if a not in feitos or versao_do_ano(a) < config.VERSAO), reverse=True)
     # o Senado corrige notas do ano passado o ano inteiro (em 12/2026 o arquivo de 2025 ainda mudava): relê todo domingo
-    passado = (hoje.month <= 3 or hoje.weekday() == 6) and hoje.year - 1 not in faltam
-    return [hoje.year] + ([hoje.year - 1] if passado else []) + [a for a in faltam if a != hoje.year]
+    # os três últimos anos (2023 e 2024 também tinham mudado)
+    reler = range(hoje.year - 1, hoje.year - 4, -1) if hoje.weekday() == 6 else [hoje.year - 1] if hoje.month <= 3 else []
+    return [hoje.year] + [a for a in reler if a not in faltam] + [a for a in faltam if a != hoje.year]
 
 
 _LISTAS_DO_DIA: set[int] = set()   # legislaturas já baixadas nesta execução
