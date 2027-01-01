@@ -1,10 +1,10 @@
 # Auditoria automática — Senadores
 
-Gerado em: 2026-12-31 (pelo robô, ao fim da coleta)
+Gerado em: 2027-01-01 (pelo robô, ao fim da coleta)
 
 ## Resultado: ✅  TUDO BATE
 
-Conferidos: 18 anos, 1793 fichas de senador-ano, 1793 arquivos de notas.
+Conferidos: 19 anos, 1875 fichas de senador-ano, 1875 arquivos de notas.
 
 ## 🔴 Para investigar
 
@@ -16,7 +16,7 @@ _Nada. Nenhuma conta deixou de fechar._
 
 ## 🟢 Checagens que passaram
 
-- 18 de 18 anos com total batendo (total do ano = soma dos senadores)
+- 19 de 19 anos com total batendo (total do ano = soma dos senadores)
 - Cada senador: custo = salário + cota
 - Cada senador: soma das 12 parcelas mensais = cota
 - Cada senador: soma das categorias = cota
